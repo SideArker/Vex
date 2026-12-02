@@ -66,18 +66,18 @@ export const answerSchema = z.discriminatedUnion("type", [
   answerBase.extend({
     type: z.literal("choice"),
     choice: z.string(),
-    probabilities: z.record(probability).optional(),
+    probabilities: z.record(z.string(), probability).optional(),
   }),
   answerBase.extend({
     type: z.literal("score"),
     score: z.number().finite(),
-    probabilities: z.record(probability).optional(),
+    probabilities: z.record(z.string(), probability).optional(),
   }),
   answerBase.extend({ type: z.literal("noul"), noul: probability }),
 ]);
 export const responseSchema = z
   .object({
-    answers: z.record(answerSchema),
+    answers: z.record(z.string(), answerSchema),
     model: z.string().optional(),
     usage: z
       .object({
