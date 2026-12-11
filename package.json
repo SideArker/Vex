@@ -37,7 +37,7 @@
     "build": "tsc --project tsconfig.json",
     "test": "npm run build && vitest run",
     "check": "tsc --noEmit && tsc --project tests/tsconfig.json",
-    "prepare": "npm run build"
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
