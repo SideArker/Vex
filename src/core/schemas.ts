@@ -109,7 +109,7 @@ export const boundedDecisionSchema = z
           .strict(),
       )
       .min(1)
-      .max(12)
+      .max(64)
       .refine(
         (items) => new Set(items.map((item) => item.id)).size === items.length,
         "Option IDs must be unique",
@@ -127,6 +127,7 @@ export const boundedDecisionSchema = z
       .optional(),
   })
   .strict()
+  .refine((request) => request.decisionType === "routing" || request.options.length <= 12, "Ordinary decisions support at most 12 options")
   .refine((request) => request.decisionType === "routing" || request.options.length >= 2, "Ordinary decisions need at least two options");
 export type BoundedDecisionRequest = z.infer<typeof boundedDecisionSchema>;
 export interface BoundedDecisionResult {

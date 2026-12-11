@@ -35,6 +35,31 @@ const answer = (
   );
 
 describe("public bounded decision", () => {
+  it.each([13, 24, 64])("routes %i candidates through MCP with complete probabilities", async count => {
+    const options = Array.from({ length: count }, (_, i) => ({ id: `route-${i}`, description: `Native route ${i}` }));
+    const probabilities = Object.fromEntries([...options.map((option, i) => [option.id, i === count - 1 ? 0.9 : 0.1 / count]), ["__jev_abstain__", 0.1 / count]]);
+    const server = createServer({ apiKey: "test", fetchImpl: async (_url, init) => {
+      const payload = JSON.parse(String(init?.body));
+      expect(Object.keys(payload.questions.decision.criteria)).toHaveLength(count + 1);
+      return answer(options[0]!.id, 0.9, probabilities);
+    } });
+    const client = new Client({ name: "routing-limit", version: "1" });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    try {
+      await Promise.all([server.connect(b), client.connect(a)]);
+      const result = await client.callTool({ name: "vex_choose", arguments: { question: "Select a runtime", options, decisionType: "routing" } });
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent).toMatchObject({ choice: options[count - 1]!.id, abstained: false });
+      expect(Object.keys((result.structuredContent as { probabilities: object }).probabilities)).toHaveLength(count);
+    } finally { await client.close(); await server.close(); }
+  });
+  it("rejects 65 routing options and preserves the 12-option ordinary limit before inference", async () => {
+    const fetchImpl = vi.fn();
+    const options = Array.from({ length: 65 }, (_, i) => ({ id: `route-${i}`, description: String(i) }));
+    await expect(decide({ question: "Route", options, decisionType: "routing" }, { apiKey: "test", fetchImpl })).rejects.toThrow();
+    await expect(decide({ question: "Choose", options: options.slice(0, 13) }, { apiKey: "test", fetchImpl })).rejects.toThrow("Ordinary decisions support at most 12");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
   it("forces routing to highest supplied option, with supplied order breaking exact ties", async () => {
     const routing = { ...request, decisionType: "routing" as const };
     const lowLead = await decide(routing, { apiKey: "test", fetchImpl: async () => answer("review", 0.51, { review: 0.40, none: 0.41, __jev_abstain__: 0.19 }) });

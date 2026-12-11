@@ -426,3 +426,5 @@ npm pack --dry-run
 ## 📄 License
 
 ISC License. Copyright (c) 2026 SideArker.
+
+Routing decisions (`decisionType: "routing"`) accept 1–64 options through `vex_choose`; ordinary decisions retain their 2–12 option contract. See [routing contract](docs/routing-contract.md). Provider availability and limits require separate live evidence.
